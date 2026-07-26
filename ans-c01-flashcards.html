@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ANS-C01 Flash Review</title>
+<style>
+  :root {
+    --bg: #0F1418;
+    --panel: #171F26;
+    --panel-alt: #141B21;
+    --border: rgba(237,239,242,0.08);
+    --border-strong: rgba(237,239,242,0.16);
+    --text: #EDEFF2;
+    --muted: #8A97A3;
+    --muted-dim: #5C6874;
+    --amber: #E8A33D;
+    --amber-dim: rgba(232,163,61,0.14);
+    --teal: #57C7C4;
+    --teal-dim: rgba(87,199,196,0.14);
+    --green: #6FCF97;
+    --green-dim: rgba(111,207,151,0.14);
+    --red: #D9635A;
+    --red-dim: rgba(217,99,90,0.14);
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, Consolas, monospace;
+    --sans: ui-sans-serif, "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, rgba(237,239,242,0.025) 0px, rgba(237,239,242,0.025) 1px, transparent 1px, transparent 28px),
+      repeating-linear-gradient(90deg, rgba(237,239,242,0.025) 0px, rgba(237,239,242,0.025) 1px, transparent 1px, transparent 28px);
+    color: var(--text);
+    font-family: var(--sans);
+  }
+
+  .wrap { max-width: 760px; margin: 0 auto; padding: 28px 18px 48px; }
+
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; color: var(--amber); letter-spacing: 0.06em; margin-bottom: 4px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0; color: var(--text); }
+  .subtitle { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  #resetBtn {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    background: transparent; border: 1px solid var(--border); border-radius: 8px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 5px; cursor: pointer; flex-shrink: 0;
+  }
+  #resetBtn.armed { color: var(--red); border-color: var(--red); }
+
+  .progress-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; }
+  .stats-row { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 8px; }
+  .stats-row .ok { color: var(--green); }
+  .stats-row .bad { color: var(--red); }
+  .bar-track { display: flex; height: 6px; border-radius: 999px; overflow: hidden; background: var(--panel-alt); }
+  .bar-known { height: 100%; background: var(--green); width: 0%; }
+  .bar-shaky { height: 100%; background: var(--red); width: 0%; }
+
+  #filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 18px; scrollbar-width: none; -ms-overflow-style: none; }
+  #filters::-webkit-scrollbar { display: none; }
+  .pill {
+    font-family: var(--mono); font-size: 11.5px; white-space: nowrap; color: var(--muted);
+    background: transparent; border: 1px solid var(--border); border-radius: 999px;
+    padding: 6px 12px; cursor: pointer; flex-shrink: 0;
+  }
+  .pill.active { color: var(--bg); background: var(--amber); border-color: var(--amber); }
+
+  #positionRow { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  #positionRow .star { color: var(--amber); }
+
+  .flip-perspective { perspective: 1400px; height: clamp(300px, 46vh, 420px); }
+  #flipInner {
+    position: relative; width: 100%; height: 100%; cursor: pointer;
+    transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,.2,.2,1);
+  }
+  #flipInner.flipped { transform: rotateY(180deg); }
+  .face {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    border: 1px solid var(--border-strong); border-radius: 18px;
+    padding: 28px; display: flex; flex-direction: column; overflow-y: auto;
+  }
+  .face-front { background: var(--panel); justify-content: space-between; }
+  .face-back { background: var(--panel-alt); transform: rotateY(180deg); gap: 14px; }
+  #cardFront { font-size: clamp(17px, 3.4vw, 21px); font-weight: 600; line-height: 1.45; }
+  .tap-hint { font-family: var(--mono); font-size: 11px; color: var(--muted-dim); text-align: center; }
+  .answer-label { font-family: var(--mono); font-size: 11px; color: var(--teal); letter-spacing: 0.06em; }
+  #cardBackText { font-size: clamp(15px, 3vw, 17px); line-height: 1.55; color: var(--text); }
+  #cardTags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .chip { font-family: var(--mono); font-size: 11px; letter-spacing: 0.02em; border-radius: 999px; padding: 3px 9px; white-space: nowrap; display: inline-block; }
+  .chip-teal { color: var(--teal); background: var(--teal-dim); border: 1px solid rgba(87,199,196,0.3); }
+  .chip-amber { color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(232,163,61,0.3); }
+
+  #emptyState { text-align: center; color: var(--muted); padding: 40px 0; font-family: var(--mono); font-size: 13px; }
+
+  #masteryRow { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  #masteryRow button {
+    font-family: var(--mono); font-size: 13px; font-weight: 600; border-radius: 10px;
+    padding: 11px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; transition: opacity 0.2s; border: 1px solid transparent;
+  }
+  #masteryRow button:disabled { opacity: 0.35; cursor: default; }
+  #shakyBtn { color: var(--red); background: var(--red-dim); border-color: rgba(217,99,90,0.35); }
+  #knowBtn { color: var(--green); background: var(--green-dim); border-color: rgba(111,207,151,0.35); }
+
+  #navRow { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 16px; }
+  .nav-btn {
+    width: 42px; height: 42px; border-radius: 999px; background: transparent;
+    border: 1px solid var(--border-strong); color: var(--text); display: flex;
+    align-items: center; justify-content: center; cursor: pointer; font-size: 18px;
+  }
+  #shuffleBtn { width: auto; padding: 0 14px; gap: 6px; font-family: var(--mono); font-size: 12px; }
+
+  .footer-hint { text-align: center; font-family: var(--mono); font-size: 10.5px; color: var(--muted-dim); margin-top: 22px; }
+
+  button { font-family: inherit; }
+  button:focus-visible, #flipInner:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    #flipInner { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-row">
+      <div>
+        <div class="eyebrow">ANS-C01 &middot; FLASH REVIEW</div>
+        <h1 id="titleCount">Flash cards from your missed questions</h1>
+        <div class="subtitle">Built from Diagnostic, Review Sets 1 and 2, Bonus Set 3, and SkillBuilder</div>
+      </div>
+      <button id="resetBtn">&#8635; Reset</button>
+    </div>
+
+    <div class="progress-panel">
+      <div class="stats-row">
+        <span id="statsText"></span>
+        <span id="statsTotal"></span>
+      </div>
+      <div class="bar-track">
+        <div class="bar-known" id="barKnown"></div>
+        <div class="bar-shaky" id="barShaky"></div>
+      </div>
+    </div>
+
+    <div id="filters"></div>
+
+    <div id="emptyState" style="display:none;">No cards match this filter yet.</div>
+
+    <div id="positionRow">
+      <span id="sectionEyebrow"></span>
+      <span id="posText"></span>
+    </div>
+
+    <div class="flip-perspective" id="cardWrap">
+      <div id="flipInner" role="button" tabindex="0" aria-label="Flip card">
+        <div class="face face-front">
+          <div id="cardFront"></div>
+          <div class="tap-hint">tap to flip</div>
+        </div>
+        <div class="face face-back">
+          <div class="answer-label">ANSWER</div>
+          <div id="cardBackText"></div>
+          <div id="cardTags"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="masteryRow">
+      <button id="shakyBtn">&#10007; Still shaky</button>
+      <button id="knowBtn">&#10003; Know it</button>
+    </div>
+
+    <div id="navRow">
+      <button class="nav-btn" id="prevBtn">&#8249;</button>
+      <button class="nav-btn" id="shuffleBtn">&#8646; Shuffle</button>
+      <button class="nav-btn" id="nextBtn">&#8250;</button>
+    </div>
+
+    <div class="footer-hint">arrow keys navigate &middot; space/enter flips &middot; progress saved on this device</div>
+  </div>
+
+<script>
+// ---------------------------------------------------------------------------
+// Card data
+// ---------------------------------------------------------------------------
+const SECTIONS = [
+  { id: 1, label: 'DX Public VIF \u00b7 ASN & Failover', focus: false },
+  { id: 2, label: 'DX BGP Community Tags', focus: false },
+  { id: 3, label: 'DX VIF Types & Ops', focus: false },
+  { id: 4, label: 'BGP Local Preference', focus: true },
+  { id: 5, label: 'MED', focus: true },
+  { id: 6, label: 'Private/Transit VIF Deep Dive', focus: true },
+  { id: 7, label: 'Route 53 & DNS', focus: false },
+  { id: 8, label: 'Load Balancers & Source IP', focus: false },
+  { id: 9, label: 'Traffic Mirroring & Flow Logs', focus: false },
+  { id: 10, label: 'TGW, Prefix Lists & Endpoints', focus: false },
+  { id: 11, label: 'NAT Gateway', focus: false },
+  { id: 12, label: 'VPN & IPv6', focus: false },
+  { id: 13, label: 'Monitoring, HPC & Misc', focus: false },
+  { id: 14, label: 'Fundamentals', focus: false },
+  { id: 15, label: 'Link-Local Addresses (169.254.x.x)', focus: false },
+];
+const sectionMeta = (id) => SECTIONS.find((s) => s.id === id);
+
+// ---------------------------------------------------------------------------
+// Card data
+// ---------------------------------------------------------------------------
+const CARDS = [
+  // Section 1 — DX Public VIF: ASN & Failover
+  { id: 'c1', section: 1, tags: ['Public VIF', 'Private ASN', 'AWS \u2192 on-prem'],
+    front: 'Active/passive over a PUBLIC VIF with a PRIVATE ASN: how do you make AWS prefer one path?',
+    back: 'Advertise a longer/more-specific prefix on the primary path and an aggregate (less-specific) prefix on the secondary. Longest-prefix-match wins over any AS_PATH or community trick when you\u2019re on a private ASN.' },
+  { id: 'c2', section: 1, tags: ['Public VIF', 'Public ASN', 'AWS \u2192 on-prem'],
+    front: 'Active/passive over a PUBLIC VIF with a PUBLIC ASN: how do you make AWS prefer one path?',
+    back: 'AS_PATH prepending: prepend your ASN extra times on the secondary connection so it looks like a longer path. This works because public-ASN routes keep your real ASN intact when re-advertised to the internet.' },
+  { id: 'c3', section: 1, tags: ['Public VIF', 'Private ASN'],
+    front: 'Why doesn\u2019t AS_PATH prepending influence external internet routing when you\u2019re using a PRIVATE ASN on a public VIF?',
+    back: 'AWS rewrites your private ASN to its own (7224) before re-advertising your prefix to the internet. Your prepends get stripped in that translation and never reach external routers.' },
+  { id: 'c4', section: 1, tags: ['Public VIF', 'Not honored'],
+    front: 'Do the 7224:7100/7200/7300 local-preference community tags work on a public VIF?',
+    back: 'No. Those tags are honored only on private/transit VIFs. On a public VIF they\u2019re simply ignored.' },
+  { id: 'c5', section: 1, tags: ['Public VIF', 'Not honored'],
+    front: 'Does MED work on a public VIF?',
+    back: 'No, it has the same restriction as the 7xxx local-preference communities. MED only applies on private/transit VIFs.' },
+
+  // Section 2 — DX BGP Community Tags
+  { id: 'c6', section: 2, tags: ['Public VIF', 'Scope tags'],
+    front: 'What do the 7224:9100 / 9200 / 9300 community tags control, and on which VIF type?',
+    back: 'Public VIF only. They set the geographic propagation scope of your advertised public prefixes: 9100 = local Region, 9200 = same continent, 9300 = all Regions globally (also the default if untagged).' },
+  { id: 'c7', section: 2, tags: ['Public VIF'],
+    front: 'What does the NO_EXPORT community do on a public VIF?',
+    back: 'Stops your advertised prefix from propagating beyond AWS at all. It never reaches the internet.' },
+  { id: 'c69', section: 2, tags: [],
+    front: 'Is NO_EXPORT an AWS-specific tag or a standard BGP community?',
+    back: 'Standard, well-known BGP community from RFC 1997, same meaning on any vendor\u2019s router: don\u2019t advertise this route to eBGP peers outside the local AS or confederation. On a DX public VIF, that boundary is AWS\u2019s network, so tagging your prefix NO_EXPORT means it never reaches the internet.' },
+  { id: 'c8', section: 2, tags: ['Private/Transit VIF', 'AWS \u2192 on-prem'],
+    front: 'What do 7224:7100 / 7200 / 7300 control, and on which VIF type?',
+    back: 'Private/transit VIF only. They set BGP local preference as AWS sees it: 7100 = low, 7200 = medium, 7300 = high. Highest value wins.' },
+  { id: 'c9', section: 2, tags: [],
+    front: 'Mnemonic for telling the two DX community-tag families apart?',
+    back: '9xxx = geographic scope, public VIF. 7xxx = path preference, private/transit VIF. Same 7224 ASN, different last-digit family.' },
+
+  // Section 3 — DX VIF Types & Ops
+  { id: 'c10', section: 3, tags: [],
+    front: 'What\u2019s required to create a PUBLIC VIF?',
+    back: 'VLAN ID, BGP ASN, and the IP prefixes you\u2019ll advertise. NOT connection speed (that\u2019s a property of the physical connection) and NOT a VGW.' },
+  { id: 'c11', section: 3, tags: [],
+    front: 'What\u2019s required to create a PRIVATE VIF?',
+    back: 'VLAN ID, ASN, and a VIF name, plus the VGW or DXGW it attaches to. Router peer IP is optional; the DX location is implied by the connection.' },
+  { id: 'c12', section: 3, tags: [],
+    front: 'How do you get the LOA-CFA to hand to your colo/telecom provider?',
+    back: 'Create the DX connection in the AWS console; AWS generates the LOA-CFA automatically. Support or a TAM cannot generate one for you.' },
+  { id: 'c13', section: 3, tags: [],
+    front: 'Two on-prem data centers need DX-to-DX connectivity, no public internet. What\u2019s the feature?',
+    back: 'AWS Direct Connect SiteLink: it connects two on-prem sites to each other over the AWS backbone via transit VIFs on a shared Direct Connect gateway.' },
+  { id: 'c14', section: 3, tags: [],
+    front: 'What does MACsec require, and what\u2019s the exam tell?',
+    back: 'Link-layer encryption between your router and the DX location. Requires a dedicated connection (1/10/100 Gbps, not hosted) plus matching CKN/CAK on both ends. Tell: \u201cencrypt data between the DC and the DX location\u201d for integrity/origin authenticity.' },
+  { id: 'c15', section: 3, tags: [],
+    front: 'BGP session stuck in Idle state: what do you check?',
+    back: 'Confirm TCP/179 is open and that peers are single-hop (AWS disables eBGP multi-hop). MTU is unrelated (a distractor).' },
+
+  // Section 4 — BGP Local Preference (focus)
+  { id: 'c16', section: 4, tags: ['General BGP'],
+    front: 'What does BGP local preference control, and which value wins?',
+    back: 'How routers within one AS pick a preferred exit point when there are multiple ways out to the same destination. Highest value wins.' },
+  { id: 'c17', section: 4, tags: ['AWS \u2192 on-prem', 'Private/Transit VIF'],
+    front: 'In Direct Connect, which direction of traffic do the local-preference communities (7224:7100/7200/7300) influence?',
+    back: 'Traffic OUTBOUND from AWS toward your on-prem network. You tag the routes you advertise TO AWS, and AWS uses that tag to pick which of your VIFs to send return traffic out of.' },
+  { id: 'c18', section: 4, tags: ['on-prem \u2192 AWS', 'Your own router'],
+    front: 'You want to influence traffic going the OTHER way (on-prem into AWS). Can DX community tags help?',
+    back: 'No. AWS can\u2019t be told how to influence your outbound decision. Set local preference on your OWN on-premises router instead: that\u2019s an internal decision made entirely on your side of the session.' },
+  { id: 'c19', section: 4, tags: ['General BGP'],
+    front: 'Where does local preference sit in the standard BGP best-path decision order?',
+    back: 'Very early, right after (Cisco) weight, and before AS_PATH length and MED. A route with higher local preference wins even if it has a longer AS_PATH.' },
+  { id: 'c20', section: 4, tags: ['Private/Transit VIF'],
+    front: 'Local preference is normally only exchanged inside one AS. How does a DX customer\u2019s community tag get around that?',
+    back: 'AWS\u2019s DX implementation lets your advertisement carry a special community that tells AWS which local-preference value to assign. That lets you, an external customer, influence a value that\u2019s normally internal-only to AWS\u2019s AS.' },
+
+  // Section 5 — MED (focus)
+  { id: 'c21', section: 5, tags: ['General BGP'],
+    front: 'What does MED (Multi-Exit Discriminator) do, in plain terms?',
+    back: 'A hint from you to a neighboring AS about which of several entry points it should use to send traffic toward your prefixes. Lower value is preferred.' },
+  { id: 'c22', section: 5, tags: ['General BGP'],
+    front: 'When is MED actually compared between two routes?',
+    back: 'Only when the routes are learned from the same neighboring AS. MED is never used to compare routes learned from two different neighboring ASes.' },
+  { id: 'c23', section: 5, tags: ['Private/Transit VIF'],
+    front: 'In Direct Connect, which VIF types support MED?',
+    back: 'Private and transit VIFs only: the same restriction as the local-preference communities. MED is not honored on public VIFs.' },
+  { id: 'c24', section: 5, tags: ['AWS \u2192 on-prem'],
+    front: 'Which direction does MED influence for a DX customer?',
+    back: 'Outbound from AWS toward on-prem: the same direction as local preference. You\u2019re suggesting which of your multiple connections AWS should use to reach you.' },
+  { id: 'c25', section: 5, tags: [],
+    front: 'AWS-managed Site-to-Site VPN, and you want AWS to prefer one tunnel by setting a lower MED. What\u2019s the catch?',
+    back: 'You can\u2019t set MED on an AWS-managed VPN: AWS controls it. Make one tunnel preferred instead by advertising a more-specific prefix over it.' },
+
+  // Section 6 — Private & Transit VIF deep dive (focus)
+  { id: 'c26', section: 6, tags: ['Private/Transit VIF', 'Any ASN'],
+    front: 'On a private or transit VIF, does AS_PATH prepending behave the same regardless of public vs. private ASN?',
+    back: 'Yes. There\u2019s no internet re-advertisement step to strip or rewrite your ASN here, so prepending changes the AS_PATH length AWS sees either way.' },
+  { id: 'c27', section: 6, tags: ['Private/Transit VIF', 'Private ASN', 'AWS \u2192 on-prem'],
+    front: 'Private/transit VIF with a private ASN and multiple connections: you want AWS to prefer one path outbound. What are your options?',
+    back: 'Any of: AS_PATH prepending on the secondary, a lower local-pref community on the secondary (7224:7100 vs 7300 on the primary), or a less-specific prefix on the secondary. All three work on private/transit VIFs; pick whichever matches the question\u2019s stated constraint.' },
+  { id: 'c28', section: 6, tags: ['Private/Transit VIF', 'Public ASN'],
+    front: 'Private/transit VIF with a PUBLIC ASN: does that change which BGP tools work?',
+    back: 'No. The public-vs-private ASN distinction only matters on public VIFs, because of the 7224 rewrite on internet re-advertisement. On private/transit VIFs, prepending, local-pref communities, and MED all behave the same regardless of ASN type.' },
+  { id: 'c29', section: 6, tags: ['Private/Transit VIF'],
+    front: 'Do private and transit VIFs require a public or private ASN?',
+    back: 'Either works. A private ASN is the common choice since these VIFs only exchange routes between you and AWS internally (VGW/DXGW/TGW) and are never re-advertised to the internet.' },
+  { id: 'c30', section: 6, tags: ['Private/Transit VIF', 'AWS \u2192 on-prem'],
+    front: 'Two private VIFs to the same VGW, and you want active/passive with the SIMPLEST config. What\u2019s the go-to?',
+    back: 'Local-pref community tags: 7224:7300 (high) on the active VIF\u2019s routes, 7224:7100 (low) on the passive VIF\u2019s routes. Simpler than juggling prefix specificity across two paths.' },
+  { id: 'c31', section: 6, tags: ['Transit VIF'],
+    front: 'A transit VIF connects to what, and why does that matter for BGP tool choice?',
+    back: 'A Direct Connect gateway (and from there, Transit Gateways or VGWs across Regions). The same private-VIF BGP rules apply: prepending, local-pref, and MED all work, since it\u2019s still not internet-facing.' },
+  { id: 'c32', section: 6, tags: [],
+    front: 'Quick decision rule: public VIF vs. private/transit VIF for BGP path-influence questions.',
+    back: 'Public VIF \u2192 check public vs. private ASN first, since that determines whether prepending survives re-advertisement. Private/transit VIF \u2192 ASN type doesn\u2019t matter; prepending, local-pref communities, and MED are all fair game.' },
+
+  // Section 7 — Route 53 & DNS
+  { id: 'c33', section: 7, tags: [],
+    front: 'A subdomain needs its own IAM permissions, separate from the parent zone. What do you do?',
+    back: 'Create a separate hosted zone for the subdomain and add NS records for it in the parent zone. The IAM-scoping need is the actual reason to split zones, not just tidiness.' },
+  { id: 'c34', section: 7, tags: [],
+    front: 'Route 53 health checks aren\u2019t reaching records in a PRIVATE hosted zone. Why, and what\u2019s the fix?',
+    back: 'Route 53\u2019s health checkers run on the public internet and can\u2019t reach private IPs. Use a CloudWatch metric alarm and build a CloudWatch-alarm-based health check instead.' },
+  { id: 'c35', section: 7, tags: [],
+    front: 'DNSSEC KSK status shows ACTION_NEEDED. What\u2019s the fix?',
+    back: 'Activate the customer-managed KMS key and fix its permissions so Route 53 can create the KSK. It\u2019s not a rotation issue (that shows a different status), and the key must be asymmetric.' },
+  { id: 'c36', section: 7, tags: [],
+    front: 'Hybrid DNS: on-prem and multiple AWS accounts need to resolve each other\u2019s domains. What\u2019s the architecture?',
+    back: 'A Route 53 private hosted zone in a shared networking account, plus Resolver inbound and outbound endpoints, with forwarding rules shared via RAM. On-prem forwards to the inbound endpoint; AWS forwards on-prem domains via the outbound endpoint.' },
+  { id: 'c37', section: 7, tags: [],
+    front: 'DNS Firewall is impaired and queries need to keep resolving anyway. What setting?',
+    back: 'Set the Resolver DNS Firewall to FAIL_OPEN: it favors availability over security when the firewall itself is unhealthy.' },
+  { id: 'c66', section: 7, tags: [],
+    front: 'An app needs a record at the zone apex (example.com) pointing to an ALB. Can you use a CNAME there?',
+    back: 'No. DNS doesn\u2019t allow a CNAME at the zone apex, since the apex must also carry SOA and NS records and a CNAME has to be the only record at its name. Use a Route 53 Alias record instead: it resolves like an A/AAAA record but is allowed to point at the ALB from the apex.' },
+  { id: 'c67', section: 7, tags: [],
+    front: 'The same app also needs www.example.com, app1.example.com, and app2.example.com pointing to that ALB. What record type?',
+    back: 'CNAME works here since none of these are the zone apex. A Route 53 Alias record also works and is usually preferred (no extra query charge, resolves faster, auto-updates if the ALB\u2019s IPs change), but plain CNAME is a valid, commonly-tested answer for non-apex names.' },
+  { id: 'c68', section: 7, tags: [],
+    front: 'What exactly is a Route 53 Alias record, and how does it differ from a CNAME?',
+    back: 'An AWS-specific record type that looks like an A/AAAA record at the DNS layer but points to an AWS resource (ALB, NLB, CloudFront, S3 website endpoint, API Gateway, or another record in the same hosted zone) instead of a hardcoded IP. Unlike CNAME, it\u2019s allowed at the zone apex, Route 53 doesn\u2019t charge for the query, and it tracks the target\u2019s underlying IP changes automatically.' },
+
+  // Section 8 — Load Balancers & Source-IP Preservation
+  { id: 'c38', section: 8, tags: [],
+    front: 'NLB in front of EKS pods on VPC CNI (IP targets): how do you preserve the real client IP?',
+    back: 'Set the NLB target type to IP and configure externalTrafficPolicy: Local in the Kubernetes Service. Automatic client-IP preservation only happens for instance targets.' },
+  { id: 'c39', section: 8, tags: [],
+    front: 'Same NLB + IP-target scenario: what\u2019s the actual wire mechanism carrying the client IP?',
+    back: 'Proxy Protocol v2. IP targets don\u2019t get automatic client-IP preservation the way instance targets do, so Proxy Protocol v2 carries the original client IP/port in the connection.' },
+  { id: 'c40', section: 8, tags: [],
+    front: 'One AZ behind an NLB gets zero traffic. Two things to check?',
+    back: 'Whether cross-zone load balancing is enabled (NLB defaults to OFF, ALB defaults to ON), and the subnet discovery tags (kubernetes.io/role/elb, kubernetes.io/cluster/<name>).' },
+  { id: 'c41', section: 8, tags: [],
+    front: 'Need host-based routing on an ALB for many subdomains. How?',
+    back: 'Add host-header listener rules per subdomain pointing at target groups; use a wildcard *.domain host condition when many hostnames should share one target group.' },
+  { id: 'c42', section: 8, tags: [],
+    front: 'How do you find the TRUE client IP behind an ALB?',
+    back: 'The LAST entry in X-Forwarded-For. ALB appends its own hop, so trust the original entry at the end of the chain, not the first.' },
+
+  // Section 9 — Traffic Mirroring & Flow Logs
+  { id: 'c43', section: 9, tags: [],
+    front: 'Need full packet inspection including first bytes of TCP payload, queryable long-term. What\u2019s the stack?',
+    back: 'VPC Traffic Mirroring (source = NAT GW or ENI) \u2192 S3 \u2192 Athena. VPC Flow Logs are metadata only (no payload), so they can\u2019t do this alone.' },
+  { id: 'c44', section: 9, tags: [],
+    front: 'Mirrored traffic sent to an NLB target isn\u2019t arriving. Why?',
+    back: 'Mirrored packets are VXLAN-encapsulated on UDP 4789. The NLB needs a UDP 4789 listener configured, or the encapsulated traffic has nowhere to land.' },
+  { id: 'c45', section: 9, tags: [],
+    front: 'Mirrored traffic gets dropped under congestion. Why, and what else should you watch?',
+    back: 'Traffic Mirroring is best-effort and lower priority than production traffic by design. Also watch for NLB warm-up delay during sudden traffic surges.' },
+  { id: 'c46', section: 9, tags: [],
+    front: 'Need deep packet inspection and blocking of malicious payloads across MANY VPCs, centrally. What\u2019s the tool?',
+    back: 'AWS Network Firewall, deployed in a centralized security VPC. Reachability Analyzer only models theoretical paths; it doesn\u2019t inspect or block live payloads.' },
+
+  // Section 10 — TGW, Prefix Lists & Endpoints
+  { id: 'c47', section: 10, tags: [],
+    front: 'Many VPCs, remote sites, and an SD-WAN overlay across Regions need one hub. What\u2019s the design?',
+    back: 'Transit Gateway as the hub, with the SD-WAN attached via TGW Connect (GRE + BGP).' },
+  { id: 'c48', section: 10, tags: [],
+    front: 'New VPC CIDRs need to reach all VPCs behind a TGW with the LEAST ongoing effort. How?',
+    back: 'A customer-managed prefix list referenced as the route target in each VPC\u2019s route table. VPC route tables don\u2019t support TGW route propagation (only TGW route tables do), so the prefix list is the one thing you update centrally.' },
+  { id: 'c49', section: 10, tags: [],
+    front: 'Keep S3/DynamoDB traffic on the AWS network, off the NAT Gateway, and block access from other Regions. What\u2019s the tool?',
+    back: 'Gateway VPC endpoints (S3 and DynamoDB are the gateway-type services) plus an endpoint policy restricting scope. Also cuts NAT GW data-transfer cost.' },
+  { id: 'c50', section: 10, tags: [],
+    front: 'Need a private REST API reachable over Direct Connect with no extra infrastructure. How?',
+    back: 'An interface VPC endpoint for API Gateway with private DNS enabled.' },
+  { id: 'c51', section: 10, tags: [],
+    front: 'Cross-account Active Directory auth is needed, but there\u2019s no VPC-to-VPC network path. What\u2019s the fix?',
+    back: 'AWS Directory Service directory sharing: solved entirely at the directory layer, no network connectivity required.' },
+
+  // Section 11 — NAT Gateway
+  { id: 'c52', section: 11, tags: [],
+    front: 'NAT Gateway idle timeout, and what to set your keepalive to?',
+    back: '600 seconds idle timeout. Set TCP keepalive below 600s so long-lived connections aren\u2019t silently dropped.' },
+  { id: 'c53', section: 11, tags: [],
+    front: 'Some connections to one specific API start failing through a NAT Gateway. Why?',
+    back: 'Port exhaustion: NAT Gateway supports roughly 55,000 simultaneous connections per unique destination (IP + port). Spread traffic across multiple NAT Gateways or destination IPs.' },
+  { id: 'c54', section: 11, tags: [],
+    front: 'IPv6-only instances need to reach an IPv4-only endpoint through NAT Gateway. What feature?',
+    back: 'NAT64 on the NAT Gateway, translating IPv6 to IPv4.' },
+
+  // Section 12 — VPN & IPv6
+  { id: 'c55', section: 12, tags: [],
+    front: 'IPv6 traffic needs to start flowing over an existing Site-to-Site VPN. What do you do?',
+    back: 'Nothing you can bolt on: the tunnel\u2019s inner IP version is fixed at creation. Create a new Site-to-Site VPN configured for IPv6 instead.' },
+  { id: 'c56', section: 12, tags: [],
+    front: 'Need a certificate-based VPN, AWS-initiated, and the on-prem side has no static IP. What\u2019s the design?',
+    back: 'IKEv2 with an AWS Private CA certificate, and a customer gateway created without an IP address specified.' },
+  { id: 'c57', section: 12, tags: [],
+    front: 'End-to-end encryption to an RDS MySQL instance: what\u2019s missing if only the client enforces SSL/TLS?',
+    back: 'Server-side enforcement. Client config alone doesn\u2019t require encryption. Also set require_secure_transport=ON on the RDS parameter, alongside the client CA bundle.' },
+
+  // Section 13 — Monitoring, HPC & Misc
+  { id: 'c58', section: 13, tags: [],
+    front: 'Need region-to-region latency history going back up to 45 days. What\u2019s the tool (not plain CloudWatch)?',
+    back: 'AWS Network Manager (the Infrastructure Performance feature).' },
+  { id: 'c59', section: 13, tags: [],
+    front: 'Need global end-user internet health/latency data, archived, and pushed to a third-party API. What\u2019s the design?',
+    back: 'CloudWatch Internet Monitor, an EventBridge rule targeting an API destination, and S3 for event archiving.' },
+  { id: 'c60', section: 13, tags: [],
+    front: 'HPC workload needs the lowest possible latency with an OS-bypass networking path. What\u2019s the feature?',
+    back: 'Elastic Fabric Adapter (EFA).' },
+  { id: 'c61', section: 13, tags: [],
+    front: 'General HPC network performance question that says "select TWO": what pairs up?',
+    back: 'Cluster placement group + EFA (or ENA, depending on instance type).' },
+  { id: 'c62', section: 13, tags: [],
+    front: 'Need continuous detection of unintended access paths across your network, not just one-off checks. What\u2019s the tool?',
+    back: 'Network Access Analyzer: continuous and policy-based. Reachability Analyzer only traces a single path per run.' },
+  { id: 'c63', section: 13, tags: [],
+    front: 'Need to auto-encrypt/decrypt PII in SQL Server on RDS.',
+    back: 'Transparent Data Encryption (TDE) via an option group. Standard RDS encryption is at-rest only and doesn\u2019t cover this.' },
+
+  // Section 14 — Fundamentals
+  { id: 'c64', section: 14, tags: [],
+    front: 'How many usable IPs in a /26 VPC subnet, and why?',
+    back: '59. AWS reserves 5 addresses per subnet (network, VPC router, DNS, future use, broadcast): 2^(32-26) - 5 = 64 - 5 = 59.' },
+  { id: 'c65', section: 14, tags: [],
+    front: 'Traffic gets in through a NACL but the app seems unreachable. First thing to check?',
+    back: 'NACL outbound rules for the ephemeral port range (1024-65535). NACLs are stateless, so return traffic needs an explicit outbound allow. Security groups are stateful and don\u2019t need this.' },
+
+  // Section 15 — Link-Local Addresses (169.254.x.x)
+  { id: 'c70', section: 15, tags: [],
+    front: 'What is 169.254.169.254, and why that specific address?',
+    back: 'The EC2 instance metadata service (IMDS) endpoint. It\u2019s a link-local address (RFC 3927), reserved so it can never collide with your VPC\u2019s own CIDR, and it\u2019s reachable from every instance no matter how the VPC is addressed.' },
+  { id: 'c71', section: 15, tags: [],
+    front: 'What is 169.254.169.123?',
+    back: 'The Amazon Time Sync Service endpoint, an NTP source pushed to instances via a DHCP options set.' },
+  { id: 'c72', section: 15, tags: [],
+    front: 'DHCP options sets are immutable. How do you change the NTP servers instances are using?',
+    back: 'Create a new DHCP options set with the updated NTP servers and associate it with the VPC. Existing instances pick it up on their next DHCP lease renewal; no reboot needed.' },
+  { id: 'c73', section: 15, tags: [],
+    front: 'What is 169.254.169.253 for?',
+    back: 'A fixed link-local address for the VPC\u2019s Route 53 Resolver (the "AmazonProvidedDNS" server), reachable in every VPC alongside the usual .2 address of the VPC CIDR. It matters most on Outposts, Local Zones, Wavelength Zones, and IPv6-only subnets, where the .2 address may not be practical to use directly.' },
+  { id: 'c74', section: 15, tags: [],
+    front: 'Why does AWS put instance metadata, NTP, and the DNS resolver all in the 169.254.0.0/16 range?',
+    back: 'That\u2019s the reserved link-local/APIPA block from RFC 3927. It\u2019s never part of a routable VPC CIDR, so these addresses are guaranteed not to collide with any customer subnet and don\u2019t need routing to reach.' },
+  { id: 'c75', section: 15, tags: [],
+    front: 'Bonus, outside core ANS-C01 scope: what is 169.254.170.2 in an ECS or Fargate task?',
+    back: 'The ECS task metadata endpoint, the container-task equivalent of EC2\u2019s 169.254.169.254. Same link-local family, different service; worth recognizing but not a heavily-tested ANS-C01 topic.' },
+];
+
+const TOTAL = CARDS.length;
+
+
+// ---------------------------------------------------------------------------
+// Persistence (plain localStorage — this is a standalone page, not a Claude
+// artifact, so the normal browser storage API is the right tool here).
+// ---------------------------------------------------------------------------
+const STORAGE_KEY = 'ansC01FlashcardsState';
+
+function defaultState() {
+  return { filter: 'all', order: CARDS.map((c) => c.id), index: 0, progress: {} };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.order) || typeof parsed.progress !== 'object') return defaultState();
+    // Drop any stale ids in case the card set ever changes, and re-validate the index.
+    const validIds = new Set(CARDS.map((c) => c.id));
+    parsed.order = parsed.order.filter((id) => validIds.has(id));
+    if (parsed.order.length === 0) return defaultState();
+    if (typeof parsed.index !== 'number' || parsed.index < 0 || parsed.index >= parsed.order.length) parsed.index = 0;
+    if (typeof parsed.filter === 'undefined') parsed.filter = 'all';
+    return parsed;
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    // Private browsing, storage disabled, or quota exceeded — keep studying, just won't persist.
+  }
+}
+
+// ---------------------------------------------------------------------------
+// State + core logic
+// ---------------------------------------------------------------------------
+let state = loadState();
+let flipped = false;
+let resetArmed = false;
+let resetTimer = null;
+
+const FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'weak', label: '\u2605 Weak spots' },
+  { key: 'shaky', label: 'Still shaky' },
+  ...SECTIONS.map((s) => ({ key: s.id, label: `\u00a7${s.id} ${s.label}` })),
+];
+
+function computeFilteredIds(filter, progress) {
+  let list = CARDS;
+  if (filter === 'weak') list = CARDS.filter((c) => sectionMeta(c.section) && sectionMeta(c.section).focus);
+  else if (filter === 'shaky') list = CARDS.filter((c) => progress[c.id] === 'learning');
+  else if (filter !== 'all') list = CARDS.filter((c) => c.section === filter);
+  return list.map((c) => c.id);
+}
+
+function currentCard() {
+  const id = state.order[state.index];
+  return CARDS.find((c) => c.id === id);
+}
+
+function shuffleArr(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function advanceIndex(dir) {
+  const len = state.order.length || 1;
+  state.index = (state.index + dir + len) % len;
+}
+
+function setFilter(key) {
+  state.filter = key;
+  state.order = computeFilteredIds(key, state.progress);
+  state.index = 0;
+  flipped = false;
+  saveState();
+  render();
+}
+
+function advance(dir) {
+  if (state.order.length === 0) return;
+  advanceIndex(dir);
+  flipped = false;
+  saveState();
+  render();
+}
+
+function toggleFlip() {
+  if (!currentCard()) return;
+  flipped = !flipped;
+  renderCard();
+}
+
+function mark(status) {
+  const card = currentCard();
+  if (!card || !flipped) return;
+  state.progress[card.id] = status;
+
+  // Only reshuffle/reset position if the visible set of cards actually changed
+  // (e.g. the "Still shaky" filter just lost this card). Otherwise just advance,
+  // same fix as the flashcard artifact this page is based on.
+  const newIds = computeFilteredIds(state.filter, state.progress);
+  const sameSet = newIds.length === state.order.length && newIds.every((id, i) => id === state.order[i]);
+  if (sameSet) {
+    advanceIndex(1);
+  } else {
+    state.order = newIds;
+    state.index = 0;
+  }
+  flipped = false;
+  saveState();
+  render();
+}
+
+function doShuffle() {
+  if (state.order.length < 2) return;
+  state.order = shuffleArr(state.order);
+  state.index = 0;
+  flipped = false;
+  saveState();
+  render();
+}
+
+function armReset() {
+  const btn = document.getElementById('resetBtn');
+  if (resetArmed) {
+    state.progress = {};
+    state.order = computeFilteredIds(state.filter, state.progress);
+    state.index = 0;
+    flipped = false;
+    resetArmed = false;
+    btn.textContent = '\u21ba Reset';
+    btn.classList.remove('armed');
+    clearTimeout(resetTimer);
+    saveState();
+    render();
+  } else {
+    resetArmed = true;
+    btn.textContent = 'Confirm?';
+    btn.classList.add('armed');
+    resetTimer = setTimeout(() => {
+      resetArmed = false;
+      btn.textContent = '\u21ba Reset';
+      btn.classList.remove('armed');
+    }, 3000);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Rendering
+// ---------------------------------------------------------------------------
+function buildFilters() {
+  const container = document.getElementById('filters');
+  container.innerHTML = '';
+  FILTERS.forEach((f) => {
+    const btn = document.createElement('button');
+    btn.className = 'pill';
+    btn.textContent = f.label;
+    btn.addEventListener('click', () => setFilter(f.key));
+    container.appendChild(btn);
+  });
+}
+
+function renderFilters() {
+  const btns = document.querySelectorAll('#filters .pill');
+  FILTERS.forEach((f, i) => {
+    if (btns[i]) btns[i].classList.toggle('active', f.key === state.filter);
+  });
+}
+
+function renderProgress() {
+  const known = Object.values(state.progress).filter((v) => v === 'known').length;
+  const shaky = Object.values(state.progress).filter((v) => v === 'learning').length;
+  const untouched = TOTAL - known - shaky;
+  document.getElementById('statsText').innerHTML =
+    `<span class="ok">${known} mastered</span> &middot; <span class="bad">${shaky} shaky</span> &middot; ${untouched} untouched`;
+  document.getElementById('statsTotal').textContent = `${TOTAL} total`;
+  document.getElementById('barKnown').style.width = (known / TOTAL * 100) + '%';
+  document.getElementById('barShaky').style.width = (shaky / TOTAL * 100) + '%';
+}
+
+function renderCard() {
+  const card = currentCard();
+  const emptyEl = document.getElementById('emptyState');
+  const cardWrap = document.getElementById('cardWrap');
+  const masteryRow = document.getElementById('masteryRow');
+  const positionRow = document.getElementById('positionRow');
+
+  if (!card) {
+    cardWrap.style.display = 'none';
+    masteryRow.style.display = 'none';
+    positionRow.style.display = 'none';
+    emptyEl.style.display = 'block';
+    return;
+  }
+  emptyEl.style.display = 'none';
+  cardWrap.style.display = 'block';
+  masteryRow.style.display = 'grid';
+  positionRow.style.display = 'flex';
+
+  const meta = sectionMeta(card.section);
+  document.getElementById('sectionEyebrow').innerHTML =
+    `\u00a7${card.section} &middot; ${meta ? meta.label : ''}` + (meta && meta.focus ? ' <span class="star">\u2605</span>' : '');
+  document.getElementById('posText').textContent = `${state.index + 1} / ${state.order.length}`;
+  document.getElementById('cardFront').textContent = card.front;
+  document.getElementById('cardBackText').textContent = card.back;
+
+  const tagsEl = document.getElementById('cardTags');
+  tagsEl.innerHTML = '';
+  (card.tags || []).forEach((t) => {
+    const chip = document.createElement('span');
+    chip.className = 'chip ' + (t.indexOf('\u2192') !== -1 ? 'chip-teal' : 'chip-amber');
+    chip.textContent = t;
+    tagsEl.appendChild(chip);
+  });
+
+  document.getElementById('flipInner').classList.toggle('flipped', flipped);
+  document.getElementById('knowBtn').disabled = !flipped;
+  document.getElementById('shakyBtn').disabled = !flipped;
+}
+
+function render() {
+  renderProgress();
+  renderFilters();
+  renderCard();
+}
+
+// ---------------------------------------------------------------------------
+// Wire up events
+// ---------------------------------------------------------------------------
+document.getElementById('titleCount').textContent = TOTAL + ' cards from your missed questions';
+buildFilters();
+render();
+
+document.getElementById('flipInner').addEventListener('click', toggleFlip);
+document.getElementById('flipInner').addEventListener('keydown', (e) => {
+  if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); toggleFlip(); }
+});
+document.getElementById('prevBtn').addEventListener('click', () => advance(-1));
+document.getElementById('nextBtn').addEventListener('click', () => advance(1));
+document.getElementById('shuffleBtn').addEventListener('click', doShuffle);
+document.getElementById('knowBtn').addEventListener('click', () => mark('known'));
+document.getElementById('shakyBtn').addEventListener('click', () => mark('learning'));
+document.getElementById('resetBtn').addEventListener('click', armReset);
+
+document.addEventListener('keydown', (e) => {
+  const tag = (document.activeElement && document.activeElement.tagName) || '';
+  if (tag === 'BUTTON' && e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); advance(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); advance(-1); }
+});
+</script>
+</body>
+</html>
