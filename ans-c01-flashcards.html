@@ -252,6 +252,12 @@ const CARDS = [
   { id: 'c11', section: 3, tags: [],
     front: 'What\u2019s required to create a PRIVATE VIF?',
     back: 'VLAN ID, ASN, and a VIF name, plus the VGW or DXGW it attaches to. Router peer IP is optional; the DX location is implied by the connection.' },
+  { id: 'c76', section: 3, tags: ['Public VIF'],
+    front: 'What kind of IP prefixes can you advertise over a PUBLIC VIF?',
+    back: 'Public IP addresses that you own or are authorized to advertise. AWS verifies this (RIR registration or a Letter of Authorization) before accepting the advertisement, since these prefixes get re-advertised toward the internet.' },
+  { id: 'c77', section: 3, tags: ['Private/Transit VIF'],
+    front: 'What kind of IP prefixes can you advertise over a PRIVATE or TRANSIT VIF?',
+    back: 'Either private (RFC 1918) addresses or public addresses. Unlike a public VIF, there\u2019s no ownership-verification requirement, since these routes stay inside AWS\u2019s private backbone and are never re-advertised to the internet.' },
   { id: 'c12', section: 3, tags: [],
     front: 'How do you get the LOA-CFA to hand to your colo/telecom provider?',
     back: 'Create the DX connection in the AWS console; AWS generates the LOA-CFA automatically. Support or a TAM cannot generate one for you.' },
@@ -281,6 +287,15 @@ const CARDS = [
   { id: 'c20', section: 4, tags: ['Private/Transit VIF'],
     front: 'Local preference is normally only exchanged inside one AS. How does a DX customer\u2019s community tag get around that?',
     back: 'AWS\u2019s DX implementation lets your advertisement carry a special community that tells AWS which local-preference value to assign. That lets you, an external customer, influence a value that\u2019s normally internal-only to AWS\u2019s AS.' },
+  { id: 'c78', section: 4, tags: ['General BGP'],
+    front: 'Does an eBGP neighbor ever see your local preference value?',
+    back: 'No. Local preference is an iBGP-only attribute: it\u2019s only exchanged between routers inside the same AS. It\u2019s not included in updates sent to an eBGP peer, so it\u2019s stripped (or just never sent) at the AS boundary.' },
+  { id: 'c79', section: 4, tags: ['General BGP'],
+    front: 'In a real network with several exit routers, how does the whole AS agree on which one to use for a given destination?',
+    back: 'The router where that route enters the AS (the ingress router) sets the local preference and floods it to every other router via iBGP. Since every router is comparing the same value, they all independently converge on the same best exit.' },
+  { id: 'c80', section: 4, tags: ['General BGP'],
+    front: 'One-line way to remember what local preference decides?',
+    back: 'How traffic LEAVES your AS: an egress-selection tool. The whole AS agrees on the exit because the value gets flooded internally via iBGP.' },
 
   // Section 5 — MED (focus)
   { id: 'c21', section: 5, tags: ['General BGP'],
@@ -288,7 +303,7 @@ const CARDS = [
     back: 'A hint from you to a neighboring AS about which of several entry points it should use to send traffic toward your prefixes. Lower value is preferred.' },
   { id: 'c22', section: 5, tags: ['General BGP'],
     front: 'When is MED actually compared between two routes?',
-    back: 'Only when the routes are learned from the same neighboring AS. MED is never used to compare routes learned from two different neighboring ASes.' },
+    back: 'Only when the routes are learned from the same neighboring AS. MED is never used to compare routes learned from two different neighboring ASes, unless a router is explicitly configured to always compare MED (a non-default option on some platforms).' },
   { id: 'c23', section: 5, tags: ['Private/Transit VIF'],
     front: 'In Direct Connect, which VIF types support MED?',
     back: 'Private and transit VIFs only: the same restriction as the local-preference communities. MED is not honored on public VIFs.' },
@@ -298,6 +313,9 @@ const CARDS = [
   { id: 'c25', section: 5, tags: [],
     front: 'AWS-managed Site-to-Site VPN, and you want AWS to prefer one tunnel by setting a lower MED. What\u2019s the catch?',
     back: 'You can\u2019t set MED on an AWS-managed VPN: AWS controls it. Make one tunnel preferred instead by advertising a more-specific prefix over it.' },
+  { id: 'c81', section: 5, tags: ['General BGP'],
+    front: 'One-line way to remember what MED decides?',
+    back: 'How traffic ARRIVES at your AS, from your point of view: an ingress-selection hint. You\u2019re handing a neighboring AS a suggestion for which of your links to use, and it\u2019s free to ignore it.' },
 
   // Section 6 — Private & Transit VIF deep dive (focus)
   { id: 'c26', section: 6, tags: ['Private/Transit VIF', 'Any ASN'],
@@ -468,8 +486,6 @@ const CARDS = [
 ];
 
 const TOTAL = CARDS.length;
-
-
 // ---------------------------------------------------------------------------
 // Persistence (plain localStorage — this is a standalone page, not a Claude
 // artifact, so the normal browser storage API is the right tool here).
