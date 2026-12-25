@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pick Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#16130f">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<title>Pick Log</title>
+<style>
+:root{
+  --bg:#16130f; --bg2:#1f1b15; --card:#26211a; --line:#443a2d; --ink:#f2ece1; --dim:#b5aa97;
+  --rust:#b4532a; --rust-soft:#6d3b22; --gold:#d9a441;
+  --picked:#d0562f; --partial:#8a77c9; --resisted:#2f9c86;
+  --serif:ui-serif,"New York",Georgia,serif; --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,sans-serif;min-height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(130px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+h1{font:600 28px/1 var(--serif);margin:0}
+h1 small{font:400 12px var(--mono);color:var(--dim);margin-left:4px}
+.count{font-size:13px;color:var(--dim)}
+nav{display:flex;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:4px;margin-bottom:18px}
+nav button{flex:1;border:0;background:none;color:var(--dim);font-weight:600;font-size:14px;min-height:44px;border-radius:9px;padding:0}
+nav button[aria-selected=true]{background:var(--card);color:var(--ink)}
+section{margin-bottom:22px}
+h2{font-size:14px;font-weight:600;color:var(--gold);margin:0 0 10px}
+h2 span{color:var(--dim);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chip{border:1px solid var(--line);background:var(--card);font-size:14px;line-height:1.25;padding:10px 13px;border-radius:11px;min-height:46px}
+.chip small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.chip[aria-pressed=true]{background:var(--rust-soft);border-color:var(--picked)}
+.chip[aria-pressed=true] small{color:#f0d9c9}
+.chip.add{border-style:dashed;color:var(--dim);background:none}
+.chip.out{font-weight:600;min-height:56px}
+.chip.out i{display:block;width:10px;height:10px;border-radius:50%;margin:0 auto 5px}
+.chip.out[data-v=resisted][aria-pressed=true]{background:#1d4d43;border-color:var(--resisted)}
+.chip.out[data-v=partial][aria-pressed=true]{background:#433a66;border-color:var(--partial)}
+.link{background:none;border:0;color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--dim);padding:10px 0;min-height:44px;font-size:14px}
+input[type=text],input[type=datetime-local],textarea{width:100%;background:var(--card);border:1px solid var(--line);border-radius:11px;font-size:16px;padding:12px;min-height:46px;color-scheme:dark}
+textarea{resize:vertical;min-height:68px;display:block}
+::placeholder{color:#978c7a}
+.slider{display:flex;align-items:center;gap:14px;min-height:44px}
+input[type=range]{flex:1;appearance:none;-webkit-appearance:none;height:6px;border-radius:6px;background:var(--line);margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid var(--picked)}
+input[type=range].unset::-webkit-slider-thumb{background:var(--card);border-color:var(--dim)}
+.uval{min-width:58px;text-align:right;font-variant-numeric:tabular-nums}
+.uval.unset{color:var(--dim)}
+.group{border-top:1px solid var(--line)}
+.group:last-child{border-bottom:1px solid var(--line)}
+.ghead{width:100%;display:flex;gap:10px;align-items:center;text-align:left;background:none;border:0;padding:10px 0;min-height:52px}
+.ghead b{font-weight:600;flex:none}
+.ghead .sum{flex:1;color:var(--dim);font-size:13px;min-width:0}
+.ghead .sum.has{color:var(--ink)}
+.ghead::after{content:"";width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0 0;flex:none}
+.ghead[aria-expanded=true]::after{transform:rotate(-135deg);margin-top:4px}
+.gbody{padding:2px 0 14px}
+.addrow{display:flex;gap:8px;margin-top:8px}
+.addrow input{flex:1;min-width:0}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:11px;min-height:46px;padding:10px 14px;font-weight:600;font-size:14px}
+.btn.main{background:var(--rust);border-color:var(--rust);color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row .btn{flex:1 1 40%}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px}
+.card p{margin:0 0 12px}.card p:last-child{margin:0}
+.card.warn{border-color:var(--gold)}
+.dim{color:var(--dim);font-size:13px}
+.savebar{position:fixed;inset:auto 0 0;padding:20px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%);pointer-events:none}
+.savebar div{max-width:560px;margin:0 auto;display:flex;gap:8px;pointer-events:auto}
+.save{flex:1;min-height:54px;border:0;border-radius:14px;background:var(--rust);color:#fff;font:600 18px var(--serif)}
+.save:disabled{background:var(--card);color:var(--dim);cursor:default}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(88px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:var(--ink);color:#1a1611;border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;min-height:52px;z-index:9}
+.toast span{flex:1}.toast button{background:none;border:0;font-weight:700;color:#7d3414;min-height:44px;padding:0 12px}
+.day{display:flex;justify-content:space-between;align-items:baseline;margin:20px 0 8px;font-weight:600}
+.day:first-child{margin-top:0}
+.entry{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.entry .l1{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
+.entry .l1 time{margin-left:auto;color:var(--dim);font-weight:400;font-size:13px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.entry .l2{font-size:13px;color:var(--dim);margin-top:4px}
+.entry .l3{font-size:14px;margin-top:4px;white-space:pre-wrap;overflow-wrap:anywhere}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.tile{background:var(--card);border-radius:12px;padding:12px 14px}
+.tile .k{font-size:13px;color:var(--dim)}.tile .n{font-size:26px;font-weight:600;line-height:1.2;margin:2px 0}
+.seg{display:flex;gap:6px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}
+.seg.wrapped{flex-wrap:wrap;overflow:visible}.seg.wrapped .chip{flex:0 0 auto}
+.cols>*{min-width:0}
+.seg .chip{min-height:44px;white-space:nowrap;padding:8px 13px;flex:1 0 auto}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--dim);margin-bottom:8px}
+.legend .dot{margin-right:6px}
+.readout{font-size:13px;min-height:38px;margin:6px 0 0}
+svg{display:block;width:100%}svg text{fill:var(--dim);font-size:11px}
+.brow{margin-bottom:12px}
+.brow .t{display:flex;justify-content:space-between;gap:12px;font-size:14px;margin-bottom:4px}
+.brow .t span:last-child{color:var(--dim);font-size:13px;white-space:nowrap}
+.track{display:flex;gap:2px;height:14px}
+.track i{display:block;border-radius:1px}.track i:last-child{border-radius:1px 4px 4px 1px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{color:var(--dim);font-weight:500}
+summary{min-height:44px;display:flex;align-items:center;color:var(--dim);font-size:13px;cursor:pointer}
+.empty{color:var(--dim);padding:28px 0}
+@media(min-width:760px){
+  .wrap{max-width:940px}
+  #v-log.on,#v-pat .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 32px;align-items:start}
+  #v-log .full{grid-column:1/-1}
+  .tiles{grid-template-columns:repeat(4,1fr)}
+}
+@media(prefers-reduced-motion:no-preference){.chip,.btn,.save{transition:background-color .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><h1>Pick Log<small id="ver"></small></h1><span class="count" id="count"></span></header>
+  <nav role="tablist" id="nav"></nav>
+
+  <main id="v-log" class="on">
+    <div class="full" id="banners"></div>
+    <div>
+      <section><h2>What happened</h2><div class="grid3" id="f-outcome"></div><div id="f-clear"></div></section>
+      <section><h2>Where on your body</h2><div class="grid3" id="f-zone"></div><div id="f-zoneadd"></div>
+        <input type="text" id="f-detail" aria-label="Location detail" style="margin-top:8px" hidden></section>
+      <section><h2>Awareness</h2><div class="grid2" id="f-aware"></div></section>
+      <section><h2>Your usual triggers</h2><div class="chips" id="f-usual"></div>
+        <button class="link" id="f-same" hidden>Copy setup from last entry</button></section>
+    </div>
+    <div>
+      <section><h2>Everything else <span>optional</span></h2><div id="f-groups"></div></section>
+      <section><h2>Urge <span>0 calm, 10 overwhelming</span></h2>
+        <div class="slider"><input type="range" id="f-urge" min="0" max="10" value="5" aria-label="Urge from 0 to 10"><span class="uval" id="f-urgev"></span></div></section>
+      <section><h2>Note</h2><textarea id="f-note" aria-label="Note" placeholder="What came before it, what you noticed"></textarea></section>
+      <section><h2>When</h2><div id="f-when"></div></section>
+    </div>
+  </main>
+  <main id="v-hist" hidden></main>
+  <main id="v-pat" hidden></main>
+  <main id="v-data" hidden></main>
+</div>
+<div class="savebar" id="savebar"><div><button class="btn" id="cancel" hidden>Cancel</button><button class="save" id="save"></button></div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const VERSION = 'v2.0';
+const KEY = 'picklog_v2';                 // this app
+const KEY_V1 = 'picklog_entries_v1';      // original page, only ever read
+const BOUT_MIN = 30;                      // entries closer together than this count as one bout
+
+/* ---------- options ---------- */
+const ZONES = ['Head (top)','Left arm','Left wrist','Left leg','Right leg','Left hand cuticle','Right hand cuticle','Other'];
+const DETAIL = {'Left hand cuticle':'Which finger?','Right hand cuticle':'Which finger?','Other':'Which body part?'};
+const OUTCOMES = [['resisted','Resisted'],['partial','Caught partway'],['picked','Picked']];
+const ONAME = Object.fromEntries(OUTCOMES);
+const STACK = ['picked','partial','resisted'];
+const AWARE = [['automatic','Automatic',"didn't notice starting"],['focused','Focused','deliberate, aware']];
+const GROUPS = {
+  sensory:['Sensory','felt or saw on the skin',['Felt a scab/blemish (edge/rough)','Saw a scab/blemish','Felt the pain from a scab','Itch','The pull feels good','Smooth skin underneath']],
+  cognitive:['Cognitive','thoughts and beliefs',['The scab needed to be picked','Needs to be smooth','Helping it heal','"Just this one"','"I\'ll feel better after"','Perfectionism','Permission ("I deserve it")','Have to finish it','Not thinking anything']],
+  affective:['Affective','emotion and mood',['Bored','Anxious','Stressed','Frustrated','Tired','Restless','Content/relaxed','Angry','Overwhelmed','Depressed']],
+  motor:['Motor','what your hands were doing',['Examining skin','Hand resting near spot','Posture/position','Idle/restless hands']],
+  place:['Place','where you were',['Office desk','Watching TV','On phone','Gaming','Bed','Bathroom','In a meeting','Car','Work','Out/public']],
+  helped:['What helped','or was in place',['Noticed it early','Spot was covered','Nothing rough to feel','Hair or hat in the way','Gloves or finger cots','Hands were busy','Got up or moved','Let the urge pass','Covered it afterward']]
+};
+const TRIG = ['sensory','cognitive','affective','motor','place'];
+const ALLG = Object.keys(GROUPS);
+const USUAL = [['motor','Examining skin'],['sensory','Felt a scab/blemish (edge/rough)'],['cognitive','The scab needed to be picked'],['place','Office desk'],['place','Watching TV'],['place','On phone'],['sensory','Saw a scab/blemish'],['sensory','Itch']];
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+function h(tag, props, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(props||{})) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'style') e.style.cssText = v;
+    else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v);
+  }
+  e.append(...kids.flat(Infinity).filter(x => x != null && x !== false));
+  return e;
+}
+const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter(x => x != null && x !== false));
+const pad = n => String(n).padStart(2,'0');
+const dkey = d => { d = new Date(d); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };  // LOCAL day
+const fromKey = k => { const [y,m,d] = k.split('-').map(Number); return new Date(y,m-1,d); };
+const addDays = (d,n) => { d = new Date(d); d.setHours(0,0,0,0); d.setDate(d.getDate()+n); return d; };
+const pct = (a,b) => b ? Math.round(100*a/b) : 0;
+const plural = (n,w) => n+' '+(n===1?w:w.endsWith('y')?w.slice(0,-1)+'ies':w+'s');
+const fTime = t => new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}).replace(/\s/g,' ');
+const fDay = d => new Date(d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const fShort = d => new Date(d).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+const caught = e => e.outcome !== 'picked';
+const zoneText = e => e.zone ? e.zone + (e.zoneDetail ? ' ('+e.zoneDetail+')' : '') : '';
+const newId = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+/* ---------- storage: never overwrite what can't be read, never claim a save that failed ---------- */
+const blank = () => ({v:2, entries:[], days:{}, custom:{}, meta:{}});
+let damaged = null;
+function load(){
+  const raw = localStorage.getItem(KEY);
+  if (raw == null) return blank();
+  try {
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.entries)) throw 0;
+    return Object.assign(blank(), d);
+  } catch { damaged = raw; return blank(); }
+}
+let db = load();
+function commit(fn){
+  if (damaged) { toast("Your saved data can't be read, so nothing was changed"); return false; }
+  const next = load();                    // pick up changes from another tab
+  if (damaged) { render(); return false; }
+  fn(next);
+  next.entries.sort((a,b) => a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0);
+  const s = JSON.stringify(next);
+  try { localStorage.setItem(KEY, s); } catch { return false; }
+  if (localStorage.getItem(KEY) !== s) return false;
+  db = next;
+  return true;
+}
+function clean(e){
+  const t = new Date(e && e.ts);
+  if (!e || isNaN(t)) return null;
+  const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string') : [];
+  const o = {id: typeof e.id === 'string' ? e.id : newId(), ts:t.toISOString(),
+    outcome: ONAME[e.outcome] ? e.outcome : 'picked', zone: typeof e.zone === 'string' ? e.zone : null,
+    zoneDetail: String(e.zoneDetail||''), urge: typeof e.urge === 'number' && e.urge >= 0 && e.urge <= 10 ? e.urge : null,
+    awareness: ['automatic','focused'].includes(e.awareness) ? e.awareness : null, note: String(e.note||'')};
+  ALLG.forEach(g => o[g] = list(e[g]));
+  if (!isNaN(new Date(e.at))) o.at = new Date(e.at).toISOString();   // when it was logged, if known
+  return o;
+}
+/* Adds entries that aren't already here. Matches on minute, outcome and zone so the same history
+   can arrive as a backup file or as copied text without doubling up. */
+function merge(list, days, custom){
+  const key = e => e.ts.slice(0,16)+'|'+e.outcome+'|'+(e.zone||'');
+  let added = 0;
+  const ok = commit(d => {
+    const have = {};
+    d.entries.forEach(e => have[key(e)] = (have[key(e)]||0)+1);
+    list.map(clean).filter(Boolean).forEach(e => {
+      const k = key(e);
+      if (have[k] > 0) { have[k]--; return; }
+      d.entries.push(e); added++;
+    });
+    for (const [k,v] of Object.entries(days||{})) if (/^\d{4}-\d\d-\d\d$/.test(k) && ['clear','skip'].includes(v) && !d.days[k]) d.days[k] = v;
+    d.entries.forEach(e => delete d.days[dkey(e.ts)]);
+    for (const [g,v] of Object.entries(custom||{})) if ((g === 'zone' || GROUPS[g]) && Array.isArray(v))
+      d.custom[g] = [...new Set([...(d.custom[g]||[]), ...v.filter(x => typeof x === 'string')])];
+  });
+  return ok ? added : -1;
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, ...acts){
+  clearTimeout(toastT);
+  fill($('toast'), h('span',{},msg), acts.map(([t,f]) => h('button',{onclick:()=>{ $('toast').hidden = true; f(); }},t)));
+  $('toast').hidden = false;
+  toastT = setTimeout(() => $('toast').hidden = true, acts.length ? 7000 : 3000);
+}
+
+/* ---------- log form ---------- */
+const fresh = () => { const s = {outcome:null,zone:null,zoneDetail:'',awareness:null,urge:null,note:'',ts:null}; ALLG.forEach(g => s[g] = []); return s; };
+let f = fresh(), editing = null, open = {}, adding = null;
+const chip = (label, on, tap, cls, extra) => h('button',{cls:'chip '+(cls||''),type:'button','aria-pressed':String(!!on),onclick:tap,...extra},label);
+const options = g => [...new Set([...GROUPS[g][2], ...(db.custom[g]||[]), ...f[g]])];
+const toggle = (g,o) => { const i = f[g].indexOf(o); i < 0 ? f[g].push(o) : f[g].splice(i,1); renderForm(); };
+
+function usual(){
+  const since = addDays(new Date(),-90).toISOString(), n = new Map();
+  db.entries.forEach(e => { if (e.ts >= since) TRIG.forEach(g => e[g].forEach(o => { const k = g+'|'+o; n.set(k,(n.get(k)||0)+1); })); });
+  const top = [...n].filter(x => x[1] > 1).sort((a,b) => b[1]-a[1]).map(([k]) => [k.slice(0,k.indexOf('|')),k.slice(k.indexOf('|')+1)]);
+  const seen = new Set(), out = [];
+  for (const [g,o] of [...top,...USUAL]) { const k = g+o; if (!seen.has(k)) { seen.add(k); out.push([g,o]); } if (out.length === 8) break; }
+  return out;
+}
+function addBox(g){
+  if (adding !== g) return null;
+  const inp = h('input',{type:'text',maxlength:60,'aria-label':'New option',placeholder:'New option'});
+  const go = () => {
+    const v = inp.value.trim(); adding = null;
+    if (v && !commit(d => { d.custom[g] = [...new Set([...(d.custom[g]||[]), v])]; })) toast("Couldn't save that option");
+    else if (v) { if (g === 'zone') f.zone = v; else if (!f[g].includes(v)) f[g].push(v); }
+    renderForm();
+  };
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  setTimeout(() => inp.focus());
+  return h('div',{cls:'addrow'},inp,h('button',{cls:'btn',type:'button',onclick:go},'Add'));
+}
+const addChip = g => chip('+ Add', false, () => { adding = adding === g ? null : g; renderForm(); }, 'add');
+
+function renderForm(){
+  fill($('f-outcome'), OUTCOMES.map(([v,t]) => chip([h('i',{style:'background:var(--'+v+')'}),t], f.outcome === v, () => { f.outcome = v; renderForm(); }, 'out', {'data-v':v})));
+  const zones = [...new Set([...ZONES.slice(0,-1), ...(db.custom.zone||[]), 'Other', ...(f.zone ? [f.zone] : [])])];
+  fill($('f-zone'), zones.map(z => chip(z, f.zone === z, () => { f.zone = f.zone === z ? null : z; f.zoneDetail = ''; renderForm(); })), addChip('zone'));
+  fill($('f-zoneadd'), addBox('zone'));
+  const dt = $('f-detail'); dt.hidden = !(f.zone && (DETAIL[f.zone] || f.zoneDetail));
+  dt.placeholder = DETAIL[f.zone] || 'Detail'; if (dt.value !== f.zoneDetail) dt.value = f.zoneDetail;
+  fill($('f-aware'), AWARE.map(([v,t,s]) => chip([t,h('small',{},s)], f.awareness === v, () => { f.awareness = f.awareness === v ? null : v; renderForm(); })));
+  fill($('f-usual'), usual().map(([g,o]) => chip(o, f[g].includes(o), () => toggle(g,o))));
+  const last = db.entries.at(-1);
+  $('f-same').hidden = !last || !!editing;
+  fill($('f-groups'), ALLG.map(g => {
+    const [name,hint] = GROUPS[g], on = !!open[g];
+    return h('div',{cls:'group'},
+      h('button',{cls:'ghead',type:'button','aria-expanded':String(on),onclick:()=>{ open[g] = !on; renderForm(); }},
+        h('b',{},name), h('span',{cls:'sum'+(f[g].length?' has':'')}, f[g].length ? f[g].join(', ') : hint)),
+      on && h('div',{cls:'gbody'}, h('div',{cls:'chips'}, options(g).map(o => chip(o, f[g].includes(o), () => toggle(g,o))), addChip(g)), addBox(g)));
+  }));
+  const u = $('f-urge'), un = f.urge == null;
+  u.value = un ? 5 : f.urge; u.classList.toggle('unset',un); $('f-urgev').textContent = un ? 'Not set' : f.urge; $('f-urgev').classList.toggle('unset',un);
+  if ($('f-note').value !== f.note) $('f-note').value = f.note;
+  const w = $('f-when');
+  if (!f.ts) fill(w, h('button',{cls:'link',style:'padding-top:0',type:'button',onclick:()=>{ f.ts = new Date().toISOString(); renderForm(); }},'Now (change)'));
+  else if (!w.querySelector('input')) {
+    const d = new Date(f.ts), now = new Date(), loc = x => dkey(x)+'T'+pad(x.getHours())+':'+pad(x.getMinutes());
+    fill(w, h('input',{type:'datetime-local','aria-label':'Time of episode',value:loc(d),max:loc(now),onchange:e=>{ const t = new Date(e.target.value); if (!isNaN(t)) f.ts = t.toISOString(); }}));
+  }
+  const today = dkey(new Date()), none = !db.entries.some(e => dkey(e.ts) === today);
+  fill($('f-clear'), !editing && none && !f.outcome && (db.days[today] === 'clear'
+    ? h('p',{cls:'dim',style:'margin:4px 0 0'},'Today is marked clear. Logging an episode removes the mark. ', h('button',{cls:'link',onclick:()=>markDay(today,null)},'Undo'))
+    : h('button',{cls:'link',type:'button',onclick:()=>markDay(today,'clear')},'Nothing to log today')));
+  const b = $('save');
+  b.disabled = !f.outcome;
+  b.textContent = editing ? 'Save changes' : f.outcome === 'resisted' ? 'Log resisted urge' : f.outcome === 'partial' ? 'Log partial' : f.outcome ? 'Log pick' : 'Choose what happened';
+  $('cancel').hidden = !editing;
+}
+function markDay(k, v){
+  if (!commit(d => { if (v) d.days[k] = v; else delete d.days[k]; })) return toast("Couldn't save. Storage may be full or blocked");
+  render();
+}
+function save(){
+  if (!f.outcome) return;
+  const ts = f.ts || new Date().toISOString();
+  if (new Date(ts) > Date.now()+60000) return toast('That time is in the future');
+  const id = editing || newId(), e = clean({...f, id, ts, at: editing ? f.at : new Date().toISOString(), note:$('f-note').value.trim(), zoneDetail:f.zoneDetail.trim()});
+  const clearMark = db.days[dkey(ts)], was = editing;
+  const ok = commit(d => {
+    const i = d.entries.findIndex(x => x.id === id);
+    i < 0 ? d.entries.push(e) : d.entries[i] = e;
+    delete d.days[dkey(ts)];
+  });
+  if (!ok) return toast('Not saved. Your entry is still on screen, so try again or copy it out');
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+  reset();
+  if (was) { show('hist'); toast('Changes saved'); return; }
+  render(); scrollTo({top:0});
+  toast('Logged at '+fTime(ts), ['Undo', () => { commit(d => { d.entries = d.entries.filter(x => x.id !== id); if (clearMark) d.days[dkey(ts)] = clearMark; }) || toast("Couldn't undo"); render(); }], ['Edit', () => edit(e)]);
+}
+function reset(){ f = fresh(); editing = null; adding = null; open = {}; fill($('f-when')); }
+function edit(e){ reset(); f = structuredClone(e); editing = e.id; ALLG.forEach(g => { if (f[g].length) open[g] = true; }); show('log'); }
+
+/* ---------- banners on the log screen ---------- */
+const standalone = () => navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+const isIOS = /iPhone|iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+function renderBanners(){
+  const out = [];
+  if (damaged) out.push(h('div',{cls:'card warn'}, h('p',{},"Your saved data can't be read. Nothing has been overwritten. Save the raw copy first, then start fresh and import your last backup."),
+    h('div',{cls:'row'}, h('button',{cls:'btn',onclick:()=>shareFile('picklog-damaged.txt',damaged,'text/plain')},'Save raw copy'),
+      h('button',{cls:'btn',onclick:()=>{ if (confirm('Start fresh? Only do this after saving the raw copy.')) { localStorage.removeItem(KEY); damaged = null; db = load(); render(); } }},'Start fresh'))));
+  if (isIOS && !standalone()) out.push(h('div',{cls:'card warn'}, h('p',{},'Add this page to your Home Screen before you log or import. The Home Screen app and Safari keep separate data, so entries made here will not appear there.')));
+  let old = [];
+  if (!db.meta.v1done) try { old = JSON.parse(localStorage.getItem(KEY_V1)||'[]'); } catch {}
+  const done = () => commit(d => { d.meta.v1done = true; });
+  if (Array.isArray(old) && old.length) out.push(h('div',{cls:'card'}, h('p',{},plural(old.length,'entry')+' found from the original Pick Log. Importing copies them and leaves the original alone.'),
+    h('div',{cls:'row'}, h('button',{cls:'btn main',onclick:()=>{ const n = merge(old); if (n < 0) return toast('Import failed. Nothing was changed'); done(); render(); toast(plural(n,'entry')+' imported'); }},'Import'),
+      h('button',{cls:'btn',onclick:()=>{ done(); render(); }},'Not now'))));
+  else if (!db.entries.length && !Object.keys(db.days).length && !damaged) out.push(h('div',{cls:'card'}, h('p',{},'Starting fresh. To bring in your earlier log, use Data, then Import.')));
+  const y = dkey(addDays(new Date(),-1));
+  if (!editing && !isTracked(y) && !db.days[y]) {
+    const weekAgo = dkey(addDays(new Date(),-8));
+    if ([...tracked()].some(k => k >= weekAgo && k < y)) out.push(h('div',{cls:'card'}, h('p',{},'Nothing is logged for yesterday. Which was it?'),
+      h('div',{cls:'row'}, h('button',{cls:'btn',onclick:()=>markDay(y,'clear')},'Clear day'), h('button',{cls:'btn',onclick:()=>markDay(y,'skip')},"Didn't track"))));
+  }
+  fill($('banners'), out);
+}
+const tracked = () => { const s = new Set(db.entries.map(e => dkey(e.ts))); for (const k in db.days) if (db.days[k] === 'clear') s.add(k); return s; };
+const isTracked = k => tracked().has(k);
+
+/* ---------- history ---------- */
+let histN = 60;
+function renderHist(){
+  const list = db.entries.slice().reverse(), shown = list.slice(0,histN), by = {};
+  shown.forEach(e => (by[dkey(e.ts)] ||= []).push(e));
+  const oldest = shown.length ? dkey(shown.at(-1).ts) : '';
+  for (const k in db.days) if (db.days[k] === 'clear' && (k >= oldest || list.length <= histN)) by[k] ||= [];
+  const keys = Object.keys(by).sort().reverse();
+  fill($('v-hist'), keys.length ? null : h('p',{cls:'empty'},'No entries yet. Log one, or import your earlier log from Data.'),
+    keys.map(k => [h('div',{cls:'day'}, fDay(fromKey(k))+(fromKey(k).getFullYear() !== new Date().getFullYear() ? ', '+k.slice(0,4) : ''), h('span',{cls:'dim'}, by[k].length ? plural(by[k].length,'episode') : 'clear day')),
+      by[k].map(e => h('button',{cls:'entry',onclick:()=>entryMenu(e)},
+        h('div',{cls:'l1'}, h('span',{cls:'dot',style:'background:var(--'+e.outcome+')'}), ONAME[e.outcome]+(e.zone ? ', '+zoneText(e) : ''), h('time',{},fTime(e.ts))),
+        h('div',{cls:'l2'}, [e.awareness, e.urge != null && 'urge '+e.urge, ...ALLG.flatMap(g => e[g])].filter(Boolean).join(' · ')),
+        e.note && h('div',{cls:'l3'}, e.note)))]),
+    list.length > histN && h('button',{cls:'btn',style:'width:100%',onclick:()=>{ histN += 100; renderHist(); }},'Show older'));
+}
+function entryMenu(e){
+  toast(ONAME[e.outcome]+', '+fTime(e.ts), ['Edit',()=>edit(e)], ['Delete',()=>{
+    if (!commit(d => { d.entries = d.entries.filter(x => x.id !== e.id); })) return toast("Couldn't delete");
+    render(); toast('Deleted', ['Undo',()=>{ commit(d => d.entries.push(e)) || toast("Couldn't undo"); render(); }]);
+  }]);
+}
+
+/* ---------- patterns ---------- */
+let period = 30, split = 'trigger';
+function bouts(list){ let b = 0, last = -Infinity, size = 0, inB = 0; const end = () => { if (size > 1) inB += size; };
+  list.forEach(e => { const t = +new Date(e.ts); if (t-last > BOUT_MIN*6e4) { end(); b++; size = 0; } size++; last = t; }); end(); return {n:b, inB}; }
+const HOURS = [['Morning, 5 to 11',5,12],['Afternoon, 12 to 4',12,17],['Evening, 5 to 9',17,22],['Night, 10 to 4',22,29]];
+const hourName = ts => { let x = new Date(ts).getHours(); if (x < 5) x += 24; return HOURS.find(r => x >= r[1] && x < r[2])[0]; };
+const SPLITS = {trigger:['Trigger', e => TRIG.flatMap(g => e[g])], zone:['Body', e => [e.zone||'Not recorded']], time:['Time of day', e => [hourName(e.ts)]],
+  mode:['Awareness', e => [e.awareness ? e.awareness[0].toUpperCase()+e.awareness.slice(1) : 'Not recorded']], helped:['What helped', e => e.helped]};
+function tally(list, fn){
+  const m = new Map();
+  list.forEach(e => new Set(fn(e)).forEach(k => { const r = m.get(k) || {k,n:0,picked:0,partial:0,resisted:0}; r.n++; r[e.outcome]++; m.set(k,r); }));
+  return [...m.values()].sort((a,b) => b.n-a.n);
+}
+function windowOf(p){
+  const end = addDays(new Date(),0), keys = [...tracked()].sort();
+  const start = p ? addDays(end,1-p) : keys.length ? fromKey(keys[0]) : end;
+  const list = db.entries.filter(e => new Date(e.ts) >= start);
+  return {start, end, list, days:keys.filter(k => k >= dkey(start)), total:Math.round((end-start)/864e5)+1};
+}
+function buckets(w){
+  const unit = w.total <= 31 ? 'day' : w.total <= 230 ? 'week' : 'month', out = [], idx = {}, T = new Set(w.days);
+  const startOf = d => { d = addDays(d,0); if (unit === 'week') d = addDays(d,-((d.getDay()+6)%7)); if (unit === 'month') d.setDate(1); return d; };
+  for (let d = addDays(w.start,0); d <= w.end; d = addDays(d,1)) {
+    const k = dkey(startOf(d));
+    if (!(k in idx)) { idx[k] = out.length; out.push({k,d:startOf(d),n:0,picked:0,partial:0,resisted:0,tracked:0,span:0}); }
+    const b = out[idx[k]]; b.span++; if (T.has(dkey(d))) b.tracked++;
+  }
+  w.list.forEach(e => { const b = out[idx[dkey(startOf(new Date(e.ts)))]]; if (b) { b.n++; b[e.outcome]++; } });
+  return {unit, out};
+}
+const bName = (b,u) => u === 'day' ? fDay(b.d) : u === 'week' ? 'Week of '+fShort(b.d) : b.d.toLocaleDateString('en-US',{month:'long',year:'numeric'});
+function chart(w){
+  const {unit,out} = buckets(w), W = Math.max(280, Math.min($('v-pat').clientWidth || 360, innerWidth >= 760 ? 450 : 528)), H = 170, L = 26, B = 20, T = 8;
+  const NS = 'http://www.w3.org/2000/svg', s = (t,a,x) => { const e = document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); if (x != null) e.textContent = x; return e; };
+  const top = Math.max(...out.map(b => b.n),2), step = [1,2,5,10,20,50,100,200,500].find(x => top/x <= 4) || 1000, max = Math.ceil(top/step)*step;
+  const y = v => T+(H-B-T)*(1-v/max), slot = (W-L)/out.length, bw = Math.min(24, Math.max(3, slot*.68));
+  const svg = s('svg',{viewBox:`0 0 ${W} ${H}`,height:H,role:'img','aria-label':'Episodes per '+unit+' by outcome. A table follows.'});
+  for (let v = 0; v <= max; v += step) svg.append(s('line',{x1:L,x2:W,y1:y(v),y2:y(v),stroke:'#3a3227','stroke-width':1}), s('text',{x:L-6,y:y(v)+4,'text-anchor':'end'},v));
+  const read = h('div',{cls:'readout'},'Tap a bar for detail.'), every = Math.ceil(out.length/5);
+  out.forEach((b,i) => {
+    const cx = L+slot*(i+.5); let base = 0;
+    const parts = STACK.filter(o => b[o]);
+    parts.forEach((o,j) => {
+      const y1 = y(base), y0 = y(base+b[o]), gap = j ? 2 : 0, hh = Math.max(1,y1-y0-gap), r = j === parts.length-1 ? Math.min(4,bw/2,hh) : 0, x = cx-bw/2;
+      svg.append(s('path',{fill:'var(--'+o+')',d:`M${x},${y0+hh}V${y0+r}Q${x},${y0} ${x+r},${y0}H${x+bw-r}Q${x+bw},${y0} ${x+bw},${y0+r}V${y0+hh}Z`})); base += b[o];
+    });
+    if (!b.n && b.tracked) svg.append(s('circle',{cx,cy:y(0)-6,r:Math.min(4,bw/2),fill:'none',stroke:'#b5aa97','stroke-width':1.5}));
+    if ((out.length-1-i) % every === 0) svg.append(s('text',{x:Math.min(cx,W-18),y:H-4,'text-anchor':'middle'}, unit === 'month' ? b.d.toLocaleDateString('en-US',{month:'short'}) : fShort(b.d)));
+    const hit = s('rect',{x:L+slot*i,y:0,width:slot,height:H,fill:'transparent'});
+    const on = () => { svg.querySelectorAll('.hl').forEach(x => x.setAttribute('fill','transparent')); hit.setAttribute('fill','rgba(242,236,225,.08)');
+      read.textContent = bName(b,unit)+': '+(b.n ? `${b.picked} picked, ${b.partial} caught partway, ${b.resisted} resisted` : b.tracked ? 'clear' : 'not tracked')+(unit === 'day' ? '.' : `. Tracked ${b.tracked} of ${b.span} days.`); };
+    hit.classList.add('hl'); hit.addEventListener('pointerenter',on); hit.addEventListener('click',on); svg.append(hit);
+  });
+  return h('section',{}, h('h2',{},'Episodes per '+unit), legend(), svg, read,
+    h('p',{cls:'dim',style:'margin:0'},(unit === 'day' ? 'A ring is a clear day.' : 'A ring means no episodes on the days you tracked.')+' Blank means not tracked.'),
+    h('details',{}, h('summary',{},'Show as table'), h('table',{}, h('tr',{},[unit[0].toUpperCase()+unit.slice(1),'Picked','Partway','Resisted','Tracked'].map(x => h('th',{},x))),
+      out.filter(b => b.tracked).reverse().map(b => h('tr',{},[bName(b,unit),b.picked,b.partial,b.resisted,b.tracked+'/'+b.span].map(x => h('td',{},String(x))))))));
+}
+const legend = () => h('div',{cls:'legend'}, STACK.map(o => h('span',{}, h('i',{cls:'dot',style:'background:var(--'+o+')'}), ONAME[o])));
+function renderPat(){
+  const w = windowOf(period), n = w.list.length, prior = period ? db.entries.filter(e => new Date(e.ts) < w.start) : [];
+  const rate = l => pct(l.filter(caught).length,l.length), withMode = l => l.filter(e => e.awareness), auto = l => pct(l.filter(e => e.awareness === 'automatic').length, withMode(l).length);
+  const before = (fn,l) => prior.length >= 10 && l.length ? 'before this: '+fn(prior)+'%' : null;
+  const tile = (k,v,s) => h('div',{cls:'tile'}, h('div',{cls:'k'},k), h('div',{cls:'n'},v), s && h('div',{cls:'dim'},s));
+  const seg = h('div',{cls:'seg'}, [[7,'7 days'],[30,'30 days'],[90,'90 days'],[0,'All']].map(([v,t]) => chip(t, period === v, () => { period = v; renderPat(); })));
+  if (!n && !w.days.length) return fill($('v-pat'), seg, h('p',{cls:'empty'}, db.entries.length ? 'Nothing tracked in this period. Try All.' : 'Nothing to show yet.'));
+  const b = bouts(w.list), rows = tally(w.list, SPLITS[split][1]).slice(0,10), mx = Math.max(1,...rows.map(r => r.n));
+  fill($('v-pat'), seg,
+    h('div',{cls:'tiles'},
+      tile('Caught or resisted', n ? rate(w.list)+'%' : 'None', before(rate,w.list) || plural(n,'episode')),
+      tile('Per tracked day', (n/w.days.length).toFixed(1), 'tracked '+w.days.length+' of '+w.total+' days'),
+      tile('Automatic', withMode(w.list).length ? auto(w.list)+'%' : 'None', before(auto,withMode(w.list))),
+      tile('In a bout', pct(b.inB,n)+'%', 'within '+BOUT_MIN+' min of another')),
+    h('div',{cls:'cols'}, chart(w),
+      h('section',{}, h('h2',{},'How episodes end'), h('div',{cls:'seg wrapped'}, Object.entries(SPLITS).map(([k,[t]]) => chip(t, split === k, () => { split = k; renderPat(); }))),
+        legend(),
+        rows.length ? rows.map(r => h('div',{cls:'brow',role:'img','aria-label':`${r.k}: ${r.picked} picked, ${r.partial} caught partway, ${r.resisted} resisted`},
+          h('div',{cls:'t'}, h('span',{},r.k), h('span',{}, (r.n < 5 ? '' : pct(r.n-r.picked,r.n)+'% not picked, ')+r.n+' total')),
+          h('div',{cls:'track'}, STACK.filter(o => r[o]).map(o => h('i',{style:`width:${100*r[o]/mx}%;background:var(--${o})`}))))) : h('p',{cls:'empty'},'Nothing tagged in this period.'))));
+}
+
+/* ---------- data: backup, export, import ---------- */
+async function shareFile(name, text, type){
+  const file = new File([text], name, {type});
+  if (isIOS && navigator.canShare && navigator.canShare({files:[file]})) {
+    try { await navigator.share({files:[file]}); return true; } catch (e) { if (e.name === 'AbortError') return false; }
+  }
+  const u = URL.createObjectURL(file), a = h('a',{href:u,download:name});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  return true;
+}
+async function backup(){
+  const ok = await shareFile('picklog-backup-'+dkey(new Date())+'.json', JSON.stringify({app:'picklog',...db},null,1), 'application/json');
+  if (ok) { commit(d => { d.meta.backup = new Date().toISOString(); }); renderData(); toast('Backup created'); }
+}
+function csv(){
+  const cols = ['ts','outcome','zone','zoneDetail','urge','awareness',...ALLG,'note'];
+  const q = v => '"'+(Array.isArray(v) ? v.join('; ') : v == null ? '' : String(v)).replace(/"/g,'""')+'"';
+  shareFile('picklog-'+dkey(new Date())+'.csv', [cols.join(','), ...db.entries.map(e => cols.map(c => q(e[c])).join(','))].join('\n'), 'text/csv');
+}
+function claudeText(since){
+  const list = db.entries.filter(e => !since || (e.at||e.ts) > since), own = new Set(list.map(e => dkey(e.ts)));
+  const days = [...tracked()].filter(k => !since || k >= dkey(since) || own.has(k)).sort();
+  const line = r => `${r.k}: ${r.n} (picked ${r.picked}, partial ${r.partial}, resisted ${r.resisted})`;
+  const b = bouts(list), o = [];
+  o.push('Skin-picking self-monitoring log, ComB / SCAMP framework. One entry is one episode or resisted urge. "partial" means caught partway. "helped" is what was in place or tried.',
+    'The totals below were computed by the app, so use them instead of recounting.',
+    'Please cover: which triggers most often end in a pick versus getting caught, what separates resisted from picked, automatic versus focused, whether anything under "helped" lines up with better outcomes, and what changed over time. Finish with the 2 or 3 highest-leverage targets, each matched to a specific pattern. Say where the counts are too small to conclude anything, and treat untracked days as unknown, not as zero. Entries from before v2 have no "helped" data, and an urge of 5 there may be an untouched default.','',
+    '## Totals', `Episodes: ${list.length}. Tracked days: ${days.length}${days.length ? ' ('+days[0]+' to '+days.at(-1)+')' : ''}. Days marked clear: ${days.filter(k => db.days[k] === 'clear').length}. Bouts (gaps under ${BOUT_MIN} min): ${b.n}.`,
+    ...STACK.map(x => `${x}: ${list.filter(e => e.outcome === x).length}`));
+  for (const [k,[t,fn]] of Object.entries(SPLITS)) { const r = tally(list,fn); if (r.length) o.push('','### By '+t.toLowerCase(),...r.map(line)); }
+  o.push('','## Entries');
+  list.forEach((e,i) => {
+    const d = new Date(e.ts);
+    o.push(`${i+1}. ${d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'})} ${fTime(e.ts)} | ${e.outcome} | zone: ${zoneText(e)||'-'} | urge ${e.urge == null ? '-' : e.urge+'/10'} | ${e.awareness||'-'}`);
+    ALLG.forEach(g => { if (e[g].length) o.push('   '+g+': '+e[g].join(', ')); });
+    if (e.note) o.push('   note: '+e.note.replace(/\n+/g,' '));
+  });
+  return o.join('\n');
+}
+async function copyClaude(since){
+  const t = claudeText(since);
+  try { await navigator.clipboard.writeText(t); }
+  catch { if (!await shareFile('picklog-for-claude.txt', t, 'text/plain')) return; }
+  commit(d => { d.meta.copied = new Date().toISOString(); }); renderData(); toast('Copied for Claude');
+}
+/* Reads the "Copy for Claude" text from either version. The original left out the year,
+   so the weekday is used to work it out. */
+function parseText(txt){
+  const out = [], M = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '), D = 'Sun Mon Tue Wed Thu Fri Sat'.split(' ');
+  let cur = null, field = '';
+  for (const raw of txt.replace(/[\u00a0\u202f]/g,' ').split(/\r?\n/)) {
+    const m = raw.match(/^\s*\d+\.\s+(\w{3}),? (\w{3}) (\d+),?\s*(?:(\d{4}),?\s+)?(\d+):(\d+) ?([AP]M) \| (picked|partial|resisted) \| zone: (.+?) \| urge (\d+|-)(?:\/10)? \| (automatic|focused|-)\s*$/);
+    if (m) {
+      const mon = M.indexOf(m[2]), at = y => new Date(y,mon,+m[3],+m[5]%12+(m[7] === 'PM' ? 12 : 0),+m[6]);
+      let t = null;
+      if (m[4]) t = at(+m[4]);
+      else for (let y = new Date().getFullYear(); y > new Date().getFullYear()-7; y--) { const c = at(y); if (c <= new Date() && c.getDay() === D.indexOf(m[1])) { t = c; break; } }
+      cur = null; field = '';
+      if (mon < 0 || !t || isNaN(t)) continue;
+      const known = ZONES.find(z => m[9] === z || (m[9].startsWith(z+' (') && m[9].endsWith(')'))), det = known && m[9] !== known ? m[9].slice(known.length+2,-1) : '';
+      cur = {ts:t.toISOString(), outcome:m[8], zone:m[9] === '-' ? null : known||m[9], zoneDetail:det, urge:m[10] === '-' ? null : +m[10], awareness:m[11] === '-' ? null : m[11], note:''};
+      out.push(cur); continue;
+    }
+    if (!cur) continue;
+    const g = raw.match(/^\s+(sensory|cognitive|affective|motor|place|helped|note): (.*)$/);
+    if (g) { field = g[1]; if (field === 'note') cur.note = g[2]; else cur[field] = g[2].split(', '); }
+    else if (field === 'note' && raw.trim()) cur.note += '\n'+raw.trim();
+  }
+  return out;
+}
+function importText(txt){
+  let list, days, custom;
+  try { const j = JSON.parse(txt); list = Array.isArray(j) ? j : j.entries; days = j.days; custom = j.custom; }
+  catch { list = parseText(txt); }
+  if (!Array.isArray(list) || !list.length) return toast("That isn't a Pick Log backup or a Copy for Claude export");
+  const n = merge(list,days,custom);
+  if (n < 0) return toast('Import failed. Nothing was changed');
+  render(); toast(n ? plural(n,'entry')+' imported, '+db.entries.length+' total' : 'Already up to date');
+}
+function renderData(){
+  const m = db.meta, ago = t => { const d = Math.round((addDays(new Date(),0)-addDays(new Date(t),0))/864e5); return d ? plural(d,'day')+' ago' : 'today'; };
+  const fresh = m.copied ? db.entries.filter(e => (e.at||e.ts) > m.copied).length : 0;
+  const file = h('input',{type:'file',accept:'.json,.txt,application/json,text/plain',hidden:true,onchange:async e=>{ const x = e.target.files[0]; if (x) importText(await x.text()); }});
+  const ta = h('textarea',{'aria-label':'Paste a backup',placeholder:'Or paste a backup, or old Copy for Claude text'});
+  const custom = Object.entries(db.custom).flatMap(([g,v]) => v.map(o => [g,o]));
+  fill($('v-data'),
+    h('section',{}, h('h2',{},'Review with Claude'), h('p',{cls:'dim',style:'margin-top:0'},'Copies your entries with totals already worked out. Paste it into a chat.'),
+      h('div',{cls:'row'}, m.copied && fresh > 0 && h('button',{cls:'btn main',onclick:()=>copyClaude(m.copied)},'Copy '+fresh+' new'), h('button',{cls:'btn'+(m.copied && fresh ? '' : ' main'),disabled:!db.entries.length,onclick:()=>copyClaude()},'Copy everything'))),
+    h('section',{}, h('h2',{},'Back up'), h('p',{cls:'dim',style:'margin-top:0'},'Entries exist only on this device. '+(m.backup ? 'Last backup '+ago(m.backup)+'.' : 'No backup yet.')),
+      h('div',{cls:'row'}, h('button',{cls:'btn',onclick:backup},'Back up (JSON)'), h('button',{cls:'btn',onclick:csv},'Export CSV'))),
+    h('section',{}, h('h2',{},'Import'), h('p',{cls:'dim',style:'margin-top:0'},'Takes backups from this page or the original. Entries you already have are skipped.'),
+      file, h('button',{cls:'btn',style:'width:100%;margin-bottom:8px',onclick:()=>file.click()},'Choose a backup file'), ta,
+      h('button',{cls:'btn',style:'width:100%;margin-top:8px',onclick:()=>importText(ta.value)},'Import pasted text')),
+    custom.length > 0 && h('section',{}, h('h2',{},'Options you added'), h('p',{cls:'dim',style:'margin-top:0'},'Tap one to remove it. Past entries keep it.'),
+      h('div',{cls:'chips'}, custom.map(([g,o]) => chip(o+' ×', false, () => { commit(d => { d.custom[g] = d.custom[g].filter(x => x !== o); }); renderData(); })))));
+}
+
+/* ---------- shell ---------- */
+let view = 'log';
+const VIEWS = [['log','Log'],['hist','History'],['pat','Patterns'],['data','Data']];
+function render(){
+  fill($('nav'), VIEWS.map(([v,t]) => h('button',{role:'tab','aria-selected':String(view === v),onclick:()=>{ if (editing) reset(); show(v); }},t)));
+  VIEWS.forEach(([v]) => { $('v-'+v).hidden = v !== view; });
+  $('savebar').hidden = view !== 'log';
+  const t = dkey(new Date()), n = db.entries.filter(e => dkey(e.ts) === t).length;
+  $('count').textContent = n || db.days[t] !== 'clear' ? n+' today' : 'Clear today';
+  if (view === 'log') { renderBanners(); renderForm(); }
+  if (view === 'hist') renderHist();
+  if (view === 'pat') renderPat();
+  if (view === 'data') renderData();
+}
+function show(v){ view = v; $('toast').hidden = true; render(); scrollTo({top:0}); }
+
+$('ver').textContent = VERSION;
+$('f-urge').addEventListener('input', e => { f.urge = +e.target.value; renderForm(); });
+$('f-urge').addEventListener('click', e => { f.urge = +e.target.value; renderForm(); });
+$('f-note').addEventListener('input', e => { f.note = e.target.value; });
+$('f-detail').addEventListener('input', e => { f.zoneDetail = e.target.value; });
+$('f-same').addEventListener('click', () => { const l = db.entries.at(-1); f.zone = l.zone; f.zoneDetail = l.zoneDetail; f.awareness = l.awareness; TRIG.forEach(g => f[g] = [...l[g]]); renderForm(); });
+$('save').addEventListener('click', save);
+$('cancel').addEventListener('click', () => { reset(); show('hist'); });
+let seen = dkey(new Date());
+document.addEventListener('visibilitychange', () => {  // re-render only for a new day or a change from another tab
+  if (document.hidden || damaged) return;
+  const d = load(), t = dkey(new Date());
+  if (t !== seen || damaged || JSON.stringify(d) !== JSON.stringify(db)) { seen = t; db = d; render(); }
+});
+let rz, rw = innerWidth; addEventListener('resize', () => { if (innerWidth === rw) return; rw = innerWidth; clearTimeout(rz); rz = setTimeout(() => { if (view === 'pat') renderPat(); }, 150); });
+render();
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
